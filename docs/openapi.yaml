@@ -38,13 +38,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserCreated'
         '422':
-          description: Unprocessable Content
+          description: Validation error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
-          description: Too Many Requests
+          description: Rate limit exceeded
           content:
             application/json:
               schema:
@@ -71,23 +71,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Event'
         '401':
+          description: Missing or invalid API key
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unauthorized
         '422':
+          description: Validation error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unprocessable Content
         '429':
+          description: Rate limit exceeded
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Too Many Requests
     get:
       tags:
       - events
@@ -130,23 +130,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/EventPage'
         '401':
+          description: Missing or invalid API key
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unauthorized
         '422':
+          description: Validation error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unprocessable Content
         '429':
+          description: Rate limit exceeded
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Too Many Requests
   /v1/events/{event_id}:
     get:
       tags:
@@ -170,29 +170,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/Event'
         '401':
+          description: Missing or invalid API key
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unauthorized
         '422':
+          description: Validation error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unprocessable Content
         '429':
+          description: Rate limit exceeded
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Too Many Requests
         '404':
+          description: Not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Not Found
   /v1/events/{event_id}/rsvp:
     post:
       tags:
@@ -216,35 +216,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/Rsvp'
         '401':
+          description: Missing or invalid API key
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unauthorized
         '422':
+          description: Validation error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unprocessable Content
         '429':
+          description: Rate limit exceeded
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Too Many Requests
         '404':
+          description: Not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Not Found
         '409':
+          description: Conflict
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Conflict
     delete:
       tags:
       - rsvp
@@ -263,29 +263,29 @@ paths:
         '204':
           description: Successful Response
         '401':
+          description: Missing or invalid API key
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unauthorized
         '422':
+          description: Validation error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unprocessable Content
         '429':
+          description: Rate limit exceeded
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Too Many Requests
         '404':
+          description: Not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Not Found
   /v1/events/{event_id}/attendees:
     get:
       tags:
@@ -312,35 +312,35 @@ paths:
                   $ref: '#/components/schemas/Attendee'
                 title: Response Attendees V1 Events  Event Id  Attendees Get
         '401':
+          description: Missing or invalid API key
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unauthorized
         '422':
+          description: Validation error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Unprocessable Content
         '429':
+          description: Rate limit exceeded
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Too Many Requests
         '404':
+          description: Not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Not Found
         '403':
+          description: Not the organizer
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Forbidden
 components:
   schemas:
     Attendee:

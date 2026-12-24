@@ -8,9 +8,13 @@ from .errors import ApiError
 from .schemas import Attendee, ErrorResponse, Event, EventCreate, EventPage, Health, Rsvp, UserCreate, UserCreated
 from .security import current_user, get_db, hash_key, new_api_key
 
-E = {401: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 429: {"model": ErrorResponse}}
-NOT_FOUND = {404: {"model": ErrorResponse}}
-CONFLICT = {409: {"model": ErrorResponse}}
+# Descriptions are set explicitly: the default HTTP reason phrases differ between Python versions
+E = {401: {"model": ErrorResponse, "description": "Missing or invalid API key"},
+     422: {"model": ErrorResponse, "description": "Validation error"},
+     429: {"model": ErrorResponse, "description": "Rate limit exceeded"}}
+NOT_FOUND = {404: {"model": ErrorResponse, "description": "Not found"}}
+CONFLICT = {409: {"model": ErrorResponse, "description": "Conflict"}}
+FORBIDDEN = {403: {"model": ErrorResponse, "description": "Not the organizer"}}
 
 v1 = APIRouter(prefix="/v1")
 system = APIRouter()
@@ -137,7 +141,7 @@ def cancel(event_id: int, user=Depends(current_user), db: sqlite3.Connection = D
 
 
 @v1.get("/events/{event_id}/attendees", response_model=list[Attendee], tags=["rsvp"],
-        summary="List attendees (organizer only)", responses={**E, **NOT_FOUND, 403: {"model": ErrorResponse}})
+        summary="List attendees (organizer only)", responses={**E, **NOT_FOUND, **FORBIDDEN})
 def attendees(event_id: int, user=Depends(current_user), db: sqlite3.Connection = Depends(get_db)):
     event = load_event(db, event_id)
     if event["organizer_id"] != user["id"]:
