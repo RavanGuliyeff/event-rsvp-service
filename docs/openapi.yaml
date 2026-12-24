@@ -1,0 +1,585 @@
+openapi: 3.1.0
+info:
+  title: Event RSVP Service
+  description: Publish events, join them, and manage capacity with a waiting list.
+    Authenticate with the X-API-Key header (get a key from POST /v1/users).
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      tags:
+      - system
+      summary: Health check
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /v1/users:
+    post:
+      tags:
+      - users
+      summary: Register and receive an API key
+      operationId: create_user_v1_users_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserCreated'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/events:
+    post:
+      tags:
+      - events
+      summary: Create an event
+      operationId: create_event_v1_events_post
+      security:
+      - APIKeyHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too Many Requests
+    get:
+      tags:
+      - events
+      summary: List events
+      operationId: list_events_v1_events_get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: upcoming
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Only events that have not started
+          default: false
+          title: Upcoming
+        description: Only events that have not started
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too Many Requests
+  /v1/events/{event_id}:
+    get:
+      tags:
+      - events
+      summary: Get one event
+      operationId: get_event_v1_events__event_id__get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Event Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too Many Requests
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+  /v1/events/{event_id}/rsvp:
+    post:
+      tags:
+      - rsvp
+      summary: Join an event (or its waiting list if full)
+      operationId: join_v1_events__event_id__rsvp_post
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Event Id
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rsvp'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too Many Requests
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Conflict
+    delete:
+      tags:
+      - rsvp
+      summary: Cancel your RSVP; the first person on the waiting list gets the seat
+      operationId: cancel_v1_events__event_id__rsvp_delete
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Event Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too Many Requests
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+  /v1/events/{event_id}/attendees:
+    get:
+      tags:
+      - rsvp
+      summary: List attendees (organizer only)
+      operationId: attendees_v1_events__event_id__attendees_get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Event Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attendee'
+                title: Response Attendees V1 Events  Event Id  Attendees Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too Many Requests
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+components:
+  schemas:
+    Attendee:
+      properties:
+        user_id:
+          type: integer
+          title: User Id
+        name:
+          type: string
+          title: Name
+        status:
+          type: string
+          enum:
+          - going
+          - waitlisted
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - user_id
+      - name
+      - status
+      - created_at
+      title: Attendee
+    ErrorDetail:
+      properties:
+        field:
+          type: string
+          title: Field
+        issue:
+          type: string
+          title: Issue
+      type: object
+      required:
+      - field
+      - issue
+      title: ErrorDetail
+    ErrorInfo:
+      properties:
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+        details:
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+          type: array
+          title: Details
+      type: object
+      required:
+      - code
+      - message
+      - details
+      title: ErrorInfo
+    ErrorResponse:
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorInfo'
+        request_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Request Id
+      type: object
+      required:
+      - error
+      - request_id
+      title: ErrorResponse
+    Event:
+      properties:
+        id:
+          type: integer
+          title: Id
+        organizer_id:
+          type: integer
+          title: Organizer Id
+        title:
+          type: string
+          title: Title
+        description:
+          type: string
+          title: Description
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        capacity:
+          type: integer
+          title: Capacity
+        going_count:
+          type: integer
+          title: Going Count
+        waitlist_count:
+          type: integer
+          title: Waitlist Count
+      type: object
+      required:
+      - id
+      - organizer_id
+      - title
+      - description
+      - starts_at
+      - capacity
+      - going_count
+      - waitlist_count
+      title: Event
+    EventCreate:
+      properties:
+        title:
+          type: string
+          maxLength: 120
+          minLength: 3
+          title: Title
+        description:
+          type: string
+          maxLength: 2000
+          title: Description
+          default: ''
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+          description: ISO 8601 date and time with time zone
+        capacity:
+          type: integer
+          maximum: 10000.0
+          minimum: 1.0
+          title: Capacity
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - starts_at
+      - capacity
+      title: EventCreate
+    EventPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Event'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: EventPage
+    Health:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+        version:
+          type: string
+          title: Version
+        database:
+          type: string
+          const: ok
+          title: Database
+      type: object
+      required:
+      - status
+      - version
+      - database
+      title: Health
+    Rsvp:
+      properties:
+        event_id:
+          type: integer
+          title: Event Id
+        user_id:
+          type: integer
+          title: User Id
+        status:
+          type: string
+          enum:
+          - going
+          - waitlisted
+          title: Status
+        waitlist_position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Waitlist Position
+      type: object
+      required:
+      - event_id
+      - user_id
+      - status
+      title: Rsvp
+    UserCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 60
+          minLength: 2
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      title: UserCreate
+    UserCreated:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        api_key:
+          type: string
+          title: Api Key
+          description: Shown only once. Send it in the X-API-Key header.
+      type: object
+      required:
+      - id
+      - name
+      - api_key
+      title: UserCreated
+  securitySchemes:
+    APIKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
