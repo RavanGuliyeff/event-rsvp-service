@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-24
+
+### Added
+- Structured JSON logs with request id, method, path, status and duration.
+- `X-Request-ID` header on every response.
+- Rate limiting per API key (default 60 requests per minute) with `429` and `Retry-After`.
+- Request timeout (`504`) and a safe `500` response for unexpected errors.
+- Dockerfile (non-root user, health check) and `docker-compose.yml`.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added
