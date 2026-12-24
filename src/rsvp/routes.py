@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from . import __version__
 from .errors import ApiError
-from .schemas import ErrorResponse, Event, EventCreate, EventPage, Health, Rsvp, UserCreate, UserCreated
+from .schemas import Attendee, ErrorResponse, Event, EventCreate, EventPage, Health, Rsvp, UserCreate, UserCreated
 from .security import current_user, get_db, hash_key, new_api_key
 
 E = {401: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 429: {"model": ErrorResponse}}
@@ -134,3 +134,15 @@ def cancel(event_id: int, user=Depends(current_user), db: sqlite3.Connection = D
         db.execute("ROLLBACK")
         raise
     return Response(status_code=204)
+
+
+@v1.get("/events/{event_id}/attendees", response_model=list[Attendee], tags=["rsvp"],
+        summary="List attendees (organizer only)", responses={**E, **NOT_FOUND, 403: {"model": ErrorResponse}})
+def attendees(event_id: int, user=Depends(current_user), db: sqlite3.Connection = Depends(get_db)):
+    event = load_event(db, event_id)
+    if event["organizer_id"] != user["id"]:
+        raise ApiError(403, "forbidden", "Only the organizer can see the attendee list")
+    rows = db.execute("SELECT r.user_id, u.name, r.status, r.created_at FROM rsvps r "
+                      "JOIN users u ON u.id = r.user_id WHERE r.event_id = ? "
+                      "ORDER BY r.status, r.created_at, r.id", (event_id,)).fetchall()
+    return [dict(r) for r in rows]
