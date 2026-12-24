@@ -1,15 +1,16 @@
 import sqlite3
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from . import __version__
 from .errors import ApiError
-from .schemas import ErrorResponse, Event, EventCreate, EventPage, Health, UserCreate, UserCreated
+from .schemas import Attendee, ErrorResponse, Event, EventCreate, EventPage, Health, Rsvp, UserCreate, UserCreated
 from .security import current_user, get_db, hash_key, new_api_key
 
 E = {401: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 429: {"model": ErrorResponse}}
 NOT_FOUND = {404: {"model": ErrorResponse}}
+CONFLICT = {409: {"model": ErrorResponse}}
 
 v1 = APIRouter(prefix="/v1")
 system = APIRouter()
@@ -87,3 +88,61 @@ def list_events(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=
         responses={**E, **NOT_FOUND})
 def get_event(event_id: int, user=Depends(current_user), db: sqlite3.Connection = Depends(get_db)):
     return load_event(db, event_id)
+
+
+@v1.post("/events/{event_id}/rsvp", response_model=Rsvp, status_code=201, tags=["rsvp"],
+         summary="Join an event (or its waiting list if full)", responses={**E, **NOT_FOUND, **CONFLICT})
+def join(event_id: int, user=Depends(current_user), db: sqlite3.Connection = Depends(get_db)):
+    db.execute("BEGIN IMMEDIATE")  # lock so two people cannot take the last seat at once
+    try:
+        event = load_event(db, event_id)
+        if datetime.fromisoformat(event["starts_at"]) <= datetime.now(UTC):
+            raise ApiError(409, "event_started", "This event has already started")
+        if db.execute("SELECT 1 FROM rsvps WHERE event_id = ? AND user_id = ?",
+                      (event_id, user["id"])).fetchone():
+            raise ApiError(409, "already_registered", "You already have an RSVP for this event")
+        status = "going" if event["going_count"] < event["capacity"] else "waitlisted"
+        db.execute("INSERT INTO rsvps (event_id, user_id, status, created_at) VALUES (?, ?, ?, ?)",
+                   (event_id, user["id"], status, now()))
+        db.execute("COMMIT")
+    except Exception:
+        db.execute("ROLLBACK")
+        raise
+    position = event["waitlist_count"] + 1 if status == "waitlisted" else None
+    return {"event_id": event_id, "user_id": user["id"], "status": status, "waitlist_position": position}
+
+
+@v1.delete("/events/{event_id}/rsvp", status_code=204, tags=["rsvp"],
+           summary="Cancel your RSVP; the first person on the waiting list gets the seat",
+           responses={**E, **NOT_FOUND})
+def cancel(event_id: int, user=Depends(current_user), db: sqlite3.Connection = Depends(get_db)):
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        load_event(db, event_id)
+        row = db.execute("SELECT id, status FROM rsvps WHERE event_id = ? AND user_id = ?",
+                         (event_id, user["id"])).fetchone()
+        if row is None:
+            raise ApiError(404, "rsvp_not_found", "You have no RSVP for this event")
+        db.execute("DELETE FROM rsvps WHERE id = ?", (row["id"],))
+        if row["status"] == "going":
+            first = db.execute("SELECT id FROM rsvps WHERE event_id = ? AND status = 'waitlisted' "
+                               "ORDER BY created_at, id LIMIT 1", (event_id,)).fetchone()
+            if first:
+                db.execute("UPDATE rsvps SET status = 'going' WHERE id = ?", (first["id"],))
+        db.execute("COMMIT")
+    except Exception:
+        db.execute("ROLLBACK")
+        raise
+    return Response(status_code=204)
+
+
+@v1.get("/events/{event_id}/attendees", response_model=list[Attendee], tags=["rsvp"],
+        summary="List attendees (organizer only)", responses={**E, **NOT_FOUND, 403: {"model": ErrorResponse}})
+def attendees(event_id: int, user=Depends(current_user), db: sqlite3.Connection = Depends(get_db)):
+    event = load_event(db, event_id)
+    if event["organizer_id"] != user["id"]:
+        raise ApiError(403, "forbidden", "Only the organizer can see the attendee list")
+    rows = db.execute("SELECT r.user_id, u.name, r.status, r.created_at FROM rsvps r "
+                      "JOIN users u ON u.id = r.user_id WHERE r.event_id = ? "
+                      "ORDER BY r.status, r.created_at, r.id", (event_id,)).fetchall()
+    return [dict(r) for r in rows]

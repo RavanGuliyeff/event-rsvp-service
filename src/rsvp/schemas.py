@@ -50,6 +50,20 @@ class EventPage(BaseModel):
     offset: int
 
 
+class Rsvp(BaseModel):
+    event_id: int
+    user_id: int
+    status: Literal["going", "waitlisted"]
+    waitlist_position: int | None = None
+
+
+class Attendee(BaseModel):
+    user_id: int
+    name: str
+    status: Literal["going", "waitlisted"]
+    created_at: datetime
+
+
 class Health(BaseModel):
     status: Literal["ok"]
     version: str
