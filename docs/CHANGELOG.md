@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-24
+
+### Added
+- `POST /v1/events/{id}/rsvp`: join an event, or its waiting list when it is full.
+- `DELETE /v1/events/{id}/rsvp`: cancel; the first person on the waiting list gets the seat.
+- `GET /v1/events/{id}/attendees`: attendee list, visible only to the organizer.
+- Transactions so two users cannot take the last seat at the same time.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
