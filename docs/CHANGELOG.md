@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-24
+
+### Added
+- OpenAPI specification in `docs/openapi.yaml`, with a test that fails if it no longer matches the code.
+- Security notes, SLO description and dependency scan report.
+- Full README with setup, configuration, Docker and authentication instructions.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added
